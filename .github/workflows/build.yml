@@ -19,21 +19,16 @@ jobs:
         run: |
           wget https://downloads.openwrt.org/releases/23.05.3/targets/ipq40xx/generic/openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64.tar.xz
           tar -xJf openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64.tar.xz
-          # التأكد من الدخول للمجلد باستخدام علامات التنصيص لتجنب أخطاء المسارات
           cd "openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64"
           mkdir -p files/etc/config files/etc/board.d
 
       - name: Apply Customizations
         run: |
-          # دمج ملفات التعريف (board.json, dts) من مستودعك إلى مجلد البناء
           cp -r files/etc/board.d/* "openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64/files/etc/board.d/"
-          
           cd "openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64"
           
-          # تثبيت الحزم المطلوبة
           PACKAGES="watchcat luci-app-watchcat kmod-eoip lldpd luci-app-lldpd"
           
-          # إعدادات الشبكة (5 بورتات + DHCP Off)
           cat <<EOF > files/etc/config/network
           config interface 'lan'
               option device 'br-lan'
@@ -54,14 +49,12 @@ jobs:
               option ignore '1'
           EOF
 
-          # إعدادات الواي فاي (30dBm)
           cat <<EOF > files/etc/config/wireless
           config wifi-device 'radio0'
               option type 'mac80211'
               option txpower '30'
           EOF
 
-          # إعدادات SSH
           cat <<EOF > files/etc/config/dropbear
           config dropbear
               option PasswordAuth 'on'
@@ -71,8 +64,18 @@ jobs:
       - name: Build Firmware
         run: |
           cd "openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64"
-          # البناء مع تحديد البروفايل الخاص بـ GAPD-7200
-          make image PROFILE="davolink_gapd-7200" PACKAGES="$PACKAGES" FILES="files"
+          # البحث التلقائي عن اسم الجهاز الصحيح
+          echo "Detecting profile name..."
+          PROFILE_NAME=$(make info | grep -o 'davolink_gapd-7200[^ ]*' | head -1)
+          
+          if [ -z "$PROFILE_NAME" ]; then
+            echo "Profile not found automatically, listing all available profiles:"
+            make info | grep "Target"
+            exit 1
+          fi
+          
+          echo "Detected Profile: $PROFILE_NAME"
+          make image PROFILE="$PROFILE_NAME" PACKAGES="$PACKAGES" FILES="files"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@main
