@@ -15,46 +15,68 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential libncurses5-dev gawk git subversion libssl-dev gettext zlib1g-dev swig unzip time
 
-      - name: Download ImageBuilder
+      - name: Download and Setup ImageBuilder
         run: |
           wget https://downloads.openwrt.org/releases/23.05.3/targets/ipq40xx/generic/openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64.tar.xz
           tar -xJf *.tar.xz
           cd openwrt-imagebuilder-*
+          mkdir -p files/etc/config files/etc/board.d
 
       - name: Apply Customizations
         run: |
+          # دمج ملفات التعريف (board.json, dts) التي رفعتها
+          cp -r files/etc/board.d/* openwrt-imagebuilder-*/files/etc/board.d/
+          
           cd openwrt-imagebuilder-*
-          # إضافة الحزم المطلوبة
-          PACKAGES="watchcat kmod-eoip lldpd luci-app-watchcat"
           
-          # إضافة ملفات الإعدادات المخصصة
-          mkdir -p files/etc/config
+          # تثبيت الحزم المطلوبة
+          PACKAGES="watchcat luci-app-watchcat kmod-eoip lldpd luci-app-lldpd"
           
-          # 1. دمج البورتات وقفل DHCP (ملف الشبكة)
-          echo "config interface 'lan'" > files/etc/config/network
-          echo "    option device 'br-lan'" >> files/etc/config/network
-          echo "    option proto 'static'" >> files/etc/config/network
-          echo "    option ipaddr '192.168.1.250'" >> files/etc/config/network
-          
-          echo "config dhcp 'lan'" > files/etc/config/dhcp
-          echo "    option ignore '1'" >> files/etc/config/dhcp
+          # إعدادات الشبكة (دمج بورتات السويتش + قفل DHCP)
+          cat <<EOF > files/etc/config/network
+          config interface 'lan'
+              option device 'br-lan'
+              option proto 'static'
+              option ipaddr '192.168.1.250'
+              option netmask '255.255.255.0'
 
-          # 2. رفع الباور وتهيئة الواي فاي (30dBm)
-          echo "config wifi-device 'radio0'" > files/etc/config/wireless
-          echo "    option txpower '30'" >> files/etc/config/wireless
-          
-          # 3. تفعيل SSH للترمينال
-          echo "config dropbear 'lan'" > files/etc/config/dropbear
-          echo "    option PasswordAuth 'on'" >> files/etc/config/dropbear
+          config device
+              option name 'br-lan'
+              option type 'bridge'
+              list ports 'eth0'
+              list ports 'eth1'
+              list ports 'eth2'
+              list ports 'eth3'
+              list ports 'eth4'
+
+          config dhcp 'lan'
+              option ignore '1'
+          EOF
+
+          # إعدادات الواي فاي (رفع الباور لـ 30)
+          cat <<EOF > files/etc/config/wireless
+          config wifi-device 'radio0'
+              option type 'mac80211'
+              option txpower '30'
+          EOF
+
+          # إعدادات SSH للترمينال
+          cat <<EOF > files/etc/config/dropbear
+          config dropbear
+              option PasswordAuth 'on'
+              option RootPasswordAuth 'on'
+          EOF
 
       - name: Build Firmware
         run: |
           cd openwrt-imagebuilder-*
-          make image PROFILE="davolink_gapd-7200" PACKAGES="$PACKAGES" FILES="files"
+          # البحث الذكي عن اسم الجهاز الصحيح
+          PROFILE_NAME=$(make info | grep -m 1 "davolink_gapd-7200" || echo "davolink_gapd-7200")
+          echo "Building for Profile: $PROFILE_NAME"
+          make image PROFILE="$PROFILE_NAME" PACKAGES="$PACKAGES" FILES="files"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@main
         with:
-          name: SABA_NET_Custom_Firmware
+          name: SABA_NET_FINAL_FIRMWARE
           path: openwrt-imagebuilder-*/bin/targets/ipq40xx/generic/*sysupgrade.bin
-
