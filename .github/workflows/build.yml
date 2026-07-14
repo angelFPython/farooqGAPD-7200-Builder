@@ -18,21 +18,22 @@ jobs:
       - name: Download and Setup ImageBuilder
         run: |
           wget https://downloads.openwrt.org/releases/23.05.3/targets/ipq40xx/generic/openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64.tar.xz
-          tar -xJf *.tar.xz
-          cd openwrt-imagebuilder-*
+          tar -xJf openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64.tar.xz
+          # التأكد من الدخول للمجلد باستخدام علامات التنصيص لتجنب أخطاء المسارات
+          cd "openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64"
           mkdir -p files/etc/config files/etc/board.d
 
       - name: Apply Customizations
         run: |
-          # دمج ملفات التعريف (board.json, dts) التي رفعتها
-          cp -r files/etc/board.d/* openwrt-imagebuilder-*/files/etc/board.d/
+          # دمج ملفات التعريف (board.json, dts) من مستودعك إلى مجلد البناء
+          cp -r files/etc/board.d/* "openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64/files/etc/board.d/"
           
-          cd openwrt-imagebuilder-*
+          cd "openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64"
           
           # تثبيت الحزم المطلوبة
           PACKAGES="watchcat luci-app-watchcat kmod-eoip lldpd luci-app-lldpd"
           
-          # إعدادات الشبكة (دمج بورتات السويتش + قفل DHCP)
+          # إعدادات الشبكة (5 بورتات + DHCP Off)
           cat <<EOF > files/etc/config/network
           config interface 'lan'
               option device 'br-lan'
@@ -53,14 +54,14 @@ jobs:
               option ignore '1'
           EOF
 
-          # إعدادات الواي فاي (رفع الباور لـ 30)
+          # إعدادات الواي فاي (30dBm)
           cat <<EOF > files/etc/config/wireless
           config wifi-device 'radio0'
               option type 'mac80211'
               option txpower '30'
           EOF
 
-          # إعدادات SSH للترمينال
+          # إعدادات SSH
           cat <<EOF > files/etc/config/dropbear
           config dropbear
               option PasswordAuth 'on'
@@ -69,14 +70,12 @@ jobs:
 
       - name: Build Firmware
         run: |
-          cd openwrt-imagebuilder-*
-          # البحث الذكي عن اسم الجهاز الصحيح
-          PROFILE_NAME=$(make info | grep -m 1 "davolink_gapd-7200" || echo "davolink_gapd-7200")
-          echo "Building for Profile: $PROFILE_NAME"
-          make image PROFILE="$PROFILE_NAME" PACKAGES="$PACKAGES" FILES="files"
+          cd "openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64"
+          # البناء مع تحديد البروفايل الخاص بـ GAPD-7200
+          make image PROFILE="davolink_gapd-7200" PACKAGES="$PACKAGES" FILES="files"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@main
         with:
           name: SABA_NET_FINAL_FIRMWARE
-          path: openwrt-imagebuilder-*/bin/targets/ipq40xx/generic/*sysupgrade.bin
+          path: openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64/bin/targets/ipq40xx/generic/*sysupgrade.bin
