@@ -64,18 +64,12 @@ jobs:
       - name: Build Firmware
         run: |
           cd "openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64"
-          # البحث التلقائي عن اسم الجهاز الصحيح
-          echo "Detecting profile name..."
-          PROFILE_NAME=$(make info | grep -o 'davolink_gapd-7200[^ ]*' | head -1)
-          
-          if [ -z "$PROFILE_NAME" ]; then
-            echo "Profile not found automatically, listing all available profiles:"
+          # محاولة البناء بالاسم المتوقع، إذا فشل سيتم عرض قائمة الأسماء الصحيحة
+          make image PROFILE="davolink_gapd-7200" PACKAGES="$PACKAGES" FILES="files" || {
+            echo "--- فشل البناء! قائمة الأسماء المتاحة هي ---"
             make info | grep "Target"
             exit 1
-          fi
-          
-          echo "Detected Profile: $PROFILE_NAME"
-          make image PROFILE="$PROFILE_NAME" PACKAGES="$PACKAGES" FILES="files"
+          }
 
       - name: Upload Artifact
         uses: actions/upload-artifact@main
