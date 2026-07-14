@@ -1,0 +1,60 @@
+name: Build OpenWrt Custom Firmware
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@main
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libncurses5-dev gawk git subversion libssl-dev gettext zlib1g-dev swig unzip time
+
+      - name: Download ImageBuilder
+        run: |
+          wget https://downloads.openwrt.org/releases/23.05.3/targets/ipq40xx/generic/openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64.tar.xz
+          tar -xJf *.tar.xz
+          cd openwrt-imagebuilder-*
+
+      - name: Apply Customizations
+        run: |
+          cd openwrt-imagebuilder-*
+          # إضافة الحزم المطلوبة
+          PACKAGES="watchcat kmod-eoip lldpd luci-app-watchcat"
+          
+          # إضافة ملفات الإعدادات المخصصة
+          mkdir -p files/etc/config
+          
+          # 1. دمج البورتات وقفل DHCP (ملف الشبكة)
+          echo "config interface 'lan'" > files/etc/config/network
+          echo "    option device 'br-lan'" >> files/etc/config/network
+          echo "    option proto 'static'" >> files/etc/config/network
+          echo "    option ipaddr '192.168.1.250'" >> files/etc/config/network
+          
+          echo "config dhcp 'lan'" > files/etc/config/dhcp
+          echo "    option ignore '1'" >> files/etc/config/dhcp
+
+          # 2. رفع الباور وتهيئة الواي فاي (30dBm)
+          echo "config wifi-device 'radio0'" > files/etc/config/wireless
+          echo "    option txpower '30'" >> files/etc/config/wireless
+          
+          # 3. تفعيل SSH للترمينال
+          echo "config dropbear 'lan'" > files/etc/config/dropbear
+          echo "    option PasswordAuth 'on'" >> files/etc/config/dropbear
+
+      - name: Build Firmware
+        run: |
+          cd openwrt-imagebuilder-*
+          make image PROFILE="davolink_gapd-7200" PACKAGES="$PACKAGES" FILES="files"
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@main
+        with:
+          name: SABA_NET_Custom_Firmware
+          path: openwrt-imagebuilder-*/bin/targets/ipq40xx/generic/*sysupgrade.bin
+
