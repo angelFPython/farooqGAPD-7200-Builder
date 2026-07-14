@@ -64,12 +64,11 @@ jobs:
       - name: Build Firmware
         run: |
           cd "openwrt-imagebuilder-23.05.3-ipq40xx-generic.Linux-x86_64"
-          # محاولة البناء بالاسم المتوقع، إذا فشل سيتم عرض قائمة الأسماء الصحيحة
-          make image PROFILE="davolink_gapd-7200" PACKAGES="$PACKAGES" FILES="files" || {
-            echo "--- فشل البناء! قائمة الأسماء المتاحة هي ---"
-            make info | grep "Target"
-            exit 1
-          }
+          echo "--- قائمة الأسماء المتاحة (يرجى البحث عن اسم جهازك هنا) ---"
+          make info | grep -E "Profile|Target"
+          echo "--- نهاية القائمة ---"
+          # توقف البناء هنا حتى نحدد الاسم الصحيح
+          exit 1
 
       - name: Upload Artifact
         uses: actions/upload-artifact@main
