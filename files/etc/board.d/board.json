@@ -1,0 +1,81 @@
+{
+	"model": {
+		"id": "Davolink,gapd-7200",
+		"name": "DAVOLINK GAPD-7200"
+	},
+	"led": {
+		"wan": {
+			"name": "WAN",
+			"sysfs": "green:wan",
+			"type": "netdev",
+			"device": "wan",
+			"mode": "link tx rx"
+		},
+		"lan1": {
+			"name": "LAN1",
+			"sysfs": "green:lan1",
+			"trigger": "lan1",
+			"type": "switch",
+			"mode": "",
+			"port_mask": "",
+			"speed_mask": ""
+		},
+		"lan2": {
+			"name": "LAN2",
+			"sysfs": "green:lan2",
+			"trigger": "lan2",
+			"type": "switch",
+			"mode": "",
+			"port_mask": "",
+			"speed_mask": ""
+		},
+		"lan3": {
+			"name": "LAN3",
+			"sysfs": "green:lan3",
+			"trigger": "lan3",
+			"type": "switch",
+			"mode": "",
+			"port_mask": "",
+			"speed_mask": ""
+		},
+		"lan4": {
+			"name": "LAN4",
+			"sysfs": "green:lan4",
+			"trigger": "lan4",
+			"type": "switch",
+			"mode": "",
+			"port_mask": "",
+			"speed_mask": ""
+		},
+		"wlan2G": {
+			"name": "WLAN2G",
+			"sysfs": "green:wlan2G",
+			"trigger": "phy0tpt"
+		},
+		"wlan5G": {
+			"name": "WLAN5G",
+			"sysfs": "green:wlan5G",
+			"trigger": "phy1tpt"
+		}
+	},
+	"network": {
+		"lan": {
+			"ports": [
+				"lan1",
+				"lan2",
+				"lan3",
+				"lan4"
+			],
+			"protocol": "static",
+			"macaddr": "60:29:d5:3b:90:6e"
+		},
+		"wan": {
+			"device": "wan",
+			"protocol": "dhcp",
+			"macaddr": "60:29:d5:3b:90:6f"
+		}
+	},
+	"system": {
+		"compat_version": "1.1"
+	}
+}
